@@ -1,13 +1,15 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str
+    model_config = SettingsConfigDict(env_file=".env")
+
+    app_name: str = "TaskFlow API"
     mongodb_url: str
     database_name: str
 
-    class Config:
-        env_file = ".env"
+    secret_key: str
+    algorithm: str = "HS256"
 
 
 settings = Settings()

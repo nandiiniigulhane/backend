@@ -9,8 +9,9 @@ db = client[settings.database_name]
 
 async def init_db():
     from models.task import Task
+    from models.user import User
 
     await init_beanie(
         database=db,
-        document_models=[Task],
+        document_models=[Task, User],
     )

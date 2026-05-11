@@ -1,4 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+
+from models.user import User
+
+from core.dependencies import get_current_user
 
 from schemas.task import TaskCreate, TaskUpdate
 from schemas.respone import TaskResponse
@@ -18,21 +22,29 @@ router = APIRouter()
 
 
 @router.post("/tasks")
-async def create_task_route(task: TaskCreate):
-    result = await create_task(title=task.title, description=task.description)
+async def create_task_route(
+    task: TaskCreate, current_user: User = Depends(get_current_user)
+) -> TaskResponse:
+    result = await create_task(
+        title=task.title, description=task.description, user_id=str(current_user.id)
+    )
 
     return to_task_response(result)
 
 
 @router.get("/tasks")
-async def get_tasks_route():
-    result = await get_tasks()
+async def get_tasks_route(
+    current_user: User = Depends(get_current_user),
+) -> list[TaskResponse]:
+    result = await get_tasks(user_id=str(current_user.id))
     return [to_task_response(task) for task in result]
 
 
 @router.get("/tasks/{task_id}")
-async def get_task_router(task_id: str):
-    result = await get_task_by_id(task_id=task_id)
+async def get_task_router(
+    task_id: str, current_user: User = Depends(get_current_user)
+) -> TaskResponse:
+    result = await get_task_by_id(task_id=task_id, user_id=str(current_user.id))
 
     if not result:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -41,30 +53,40 @@ async def get_task_router(task_id: str):
 
 
 @router.put("/tasks/{task_id}")
-async def update_task_route(task_id: str, task: TaskCreate):
-    updated = await update_task(task_id, task.model_dump())
+async def update_task_route(
+    task_id: str, task: TaskCreate, current_user: User = Depends(get_current_user)
+) -> TaskResponse:
+    updated = await update_task(
+        task_id, task.model_dump(), user_id=str(current_user.id)
+    )
 
     if not updated:
-        return HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Task not found")
 
     return to_task_response(updated)
 
 
 @router.patch("/tasks/{task_id}")
-async def patch_task_route(task_id: str, task: TaskUpdate):
-    patched = await patch_task(task_id, task.model_dump(exclude_unset=True))
+async def patch_task_route(
+    task_id: str, task: TaskUpdate, current_user: User = Depends(get_current_user)
+) -> TaskResponse:
+    patched = await patch_task(
+        task_id, task.model_dump(exclude_unset=True), user_id=str(current_user.id)
+    )
 
     if not patched:
-        return HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Task not found")
 
     return to_task_response(patched)
 
 
 @router.delete("/tasks/{task_id}")
-async def delete_task_route(task_id: str):
-    deleted = await delete_task(task_id=task_id)
+async def delete_task_route(
+    task_id: str, current_user: User = Depends(get_current_user)
+):
+    deleted = await delete_task(task_id=task_id, user_id=str(current_user.id))
 
     if not deleted:
-        return HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Task not found")
 
-    return deleted
+    return {"message": "Task deleted successfully"}
